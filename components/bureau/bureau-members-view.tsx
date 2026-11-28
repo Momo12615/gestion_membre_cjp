@@ -7,6 +7,8 @@ import { Input } from "@/components/ui/input";
 import { EditMemberModal } from "@/components/members/edit-member-modal";
 import { MemberDeleteButton } from "@/components/members/member-delete-button";
 import { CreateMemberModal } from "@/components/admin/create-member-modal";
+import { ExportMembersPdfModal } from "@/components/admin/export-members-pdf-modal";
+import { formatPhoneNumber } from "@/lib/utils";
 import { Search, Users, RotateCcw, ArrowUpDown } from "lucide-react";
 
 interface BureauMembersViewProps {
@@ -141,7 +143,8 @@ export function BureauMembersView({
           </p>
         </div>
 
-        <div className="hidden sm:block">
+        <div className="flex items-center gap-2 flex-wrap">
+          <ExportMembersPdfModal members={members} size="sm" />
           <CreateMemberModal size="sm" />
         </div>
       </div>
@@ -424,7 +427,7 @@ export function BureauMembersView({
                             )}
                           </div>
                           <div className="text-xs text-[#737373] dark:text-[#A3A3A3] font-mono mt-0.5">
-                            {m.email} {m.phone ? `• ${m.phone}` : ""}
+                            {m.email} {m.phone ? `• ${formatPhoneNumber(m.phone)}` : ""}
                           </div>
                         </td>
                         <td className="px-6 py-4">

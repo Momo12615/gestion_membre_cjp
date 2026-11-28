@@ -28,6 +28,8 @@ import { InviteChefModal } from "@/components/admin/invite-chef-modal";
 import { CreateOrganisateurModal } from "@/components/admin/create-organisateur-modal";
 import { EditOrganisateurModal } from "@/components/admin/edit-organisateur-modal";
 import { CreateMemberModal } from "@/components/admin/create-member-modal";
+import { ExportMembersPdfModal } from "@/components/admin/export-members-pdf-modal";
+import { formatPhoneNumber } from "@/lib/utils";
 import { EditMemberModal } from "@/components/members/edit-member-modal";
 import { MemberDeleteButton } from "@/components/members/member-delete-button";
 import { UserToggleButton } from "@/components/admin/user-toggle-button";
@@ -1085,7 +1087,8 @@ export function AdminTabsView({
                 Consultez les membres, filtrez par section de formation et réalisez des inscriptions directes.
               </CardDescription>
             </div>
-            <div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <ExportMembersPdfModal members={members} />
               <CreateMemberModal />
             </div>
           </CardHeader>
@@ -1264,7 +1267,7 @@ export function AdminTabsView({
                         {m.phone && (
                           <div className="flex items-center gap-1.5">
                             <Phone className="w-3 h-3 text-[#FFA500] shrink-0" />
-                            <span>{m.phone}</span>
+                            <span>{formatPhoneNumber(m.phone)}</span>
                           </div>
                         )}
                       </div>
@@ -1352,7 +1355,7 @@ export function AdminTabsView({
                               {m.phone && (
                                 <span className="flex items-center gap-1">
                                   <Phone className="w-3 h-3 text-[#FFA500]" />
-                                  {m.phone}
+                                  {formatPhoneNumber(m.phone)}
                                 </span>
                               )}
                             </div>
