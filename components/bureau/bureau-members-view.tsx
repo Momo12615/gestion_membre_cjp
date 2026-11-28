@@ -8,6 +8,8 @@ import { EditMemberModal } from "@/components/members/edit-member-modal";
 import { MemberDeleteButton } from "@/components/members/member-delete-button";
 import { CreateMemberModal } from "@/components/admin/create-member-modal";
 import { ExportMembersPdfModal } from "@/components/admin/export-members-pdf-modal";
+import { ExportSectionCardsModal } from "@/components/cards/export-section-cards-modal";
+import { MemberCardModal } from "@/components/cards/member-card-modal";
 import { formatPhoneNumber } from "@/lib/utils";
 import { Search, Users, RotateCcw, ArrowUpDown } from "lucide-react";
 
@@ -144,6 +146,7 @@ export function BureauMembersView({
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
+          <ExportSectionCardsModal members={members} size="sm" />
           <ExportMembersPdfModal members={members} size="sm" />
           <CreateMemberModal size="sm" />
         </div>
@@ -355,6 +358,7 @@ export function BureauMembersView({
                           {m.status || "Actif"}
                         </Badge>
                         <div className="flex items-center gap-1 pl-1 border-l border-[#E5E5E5] dark:border-white/10">
+                          <MemberCardModal member={m} />
                           <EditMemberModal member={m} canChangeClass={true} />
                           <MemberDeleteButton id={m.id} name={`${m.first_name} ${m.last_name}`} />
                         </div>
@@ -464,6 +468,7 @@ export function BureauMembersView({
                         </td>
                         <td className="px-6 py-4 text-right">
                           <div className="flex items-center justify-end gap-1.5">
+                            <MemberCardModal member={m} />
                             <EditMemberModal member={m} canChangeClass={true} />
                             <MemberDeleteButton id={m.id} name={`${m.first_name} ${m.last_name}`} />
                           </div>
