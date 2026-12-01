@@ -121,43 +121,73 @@ export function ExportSectionCardsModal({
     const doc = printFrame.contentWindow?.document;
     if (!doc) return;
 
-    // Construction des cartes en HTML pour l'impression A4
-    const cardsHtml = filteredMembers
-      .map((m) => {
-        const qrUrl = qrMap.get(m.id) || "";
+    // Découpage en pages fixes (5 membres par page en Duo, 8 en Recto seul)
+    const perPage = printLayout === "duo" ? 5 : 8;
+    const pages: Membre[][] = [];
+    for (let i = 0; i < filteredMembers.length; i += perPage) {
+      pages.push(filteredMembers.slice(i, i + perPage));
+    }
 
-        if (printLayout === "duo") {
-          // Format Duo : Recto et Verso côte à côte par membre
-          return `
-            <div class="duo-row">
-              <div class="card-unit">
-                <div class="card-tag">Recto • ${m.last_name.toUpperCase()} ${m.first_name}</div>
-                <div class="card-box card-front">
-                  <div class="qr-box">
-                    <img class="qr-img" src="${qrUrl}" alt="QR Code" />
+    const pagesHtml = pages
+      .map((pageMembers, pageIndex) => {
+        const cardsHtml = pageMembers
+          .map((m) => {
+            const qrUrl = qrMap.get(m.id) || "";
+
+            if (printLayout === "duo") {
+              // Format Duo : Recto et Verso côte à côte sans texte d'en-tête pour tenir 5 par page A4
+              return `
+                <div class="duo-row">
+                  <div class="card-unit">
+                    <div class="card-box card-front">
+                      <div class="qr-box">
+                        <img class="qr-img" src="${qrUrl}" alt="QR Code" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="card-unit">
+                    <div class="card-box card-back"></div>
                   </div>
                 </div>
-              </div>
-
-              <div class="card-unit">
-                <div class="card-tag">Verso Officiel</div>
-                <div class="card-box card-back"></div>
-              </div>
-            </div>
-          `;
-        } else {
-          // Format Planche Recto 8 cartes
-          return `
-            <div class="card-unit">
-              <div class="card-box card-front">
-                <div class="qr-box">
-                  <img class="qr-img" src="${qrUrl}" alt="QR Code" />
+              `;
+            } else {
+              // Format Planche Recto 8 cartes
+              return `
+                <div class="card-unit">
+                  <div class="card-box card-front">
+                    <div class="qr-box">
+                      <img class="qr-img" src="${qrUrl}" alt="QR Code" />
+                    </div>
+                  </div>
+                  <div class="card-sub-info">${m.last_name.toUpperCase()} ${m.first_name} • ${m.licence || ""}</div>
                 </div>
+              `;
+            }
+          })
+          .join("");
+
+        const headerHtml =
+          pageIndex === 0
+            ? `
+              <div class="sheet-header">
+                <div>
+                  <span class="sheet-title">Club des Jeunes Programmeurs</span>
+                  <span class="sheet-section"> • ${sectionLabel} (${filteredMembers.length} adhérent(s))</span>
+                </div>
+                <div class="sheet-meta">Format CR-80 (85.6 × 54 mm) • 300 DPI</div>
               </div>
-              <div class="card-sub-info">${m.last_name.toUpperCase()} ${m.first_name} • ${m.licence || ""}</div>
+            `
+            : "";
+
+        return `
+          <div class="print-page">
+            ${headerHtml}
+            <div class="cards-container">
+              ${cardsHtml}
             </div>
-          `;
-        }
+          </div>
+        `;
       })
       .join("");
 
@@ -188,28 +218,44 @@ export function ExportSectionCardsModal({
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
             color: #0F172A;
             background: #FFFFFF;
-            padding: 10mm 12mm;
             margin: 0;
+            padding: 0;
+          }
+          .print-page {
+            width: 210mm;
+            padding: 4.5mm 10mm;
+            page-break-after: always;
+            break-after: page;
+          }
+          .print-page:last-child {
+            page-break-after: auto;
+            break-after: auto;
           }
           .sheet-header {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            border-bottom: 2px solid #FEAC03;
-            padding-bottom: 6px;
-            margin-bottom: 12px;
-            font-size: 10px;
+            border-bottom: 1.5px solid #FEAC03;
+            padding-bottom: 1.5mm;
+            margin-bottom: 2mm;
+            line-height: 1.2;
           }
           .sheet-title {
-            font-size: 13px;
+            font-size: 11px;
             font-weight: 800;
             color: #0F172A;
             text-transform: uppercase;
           }
+          .sheet-section {
+            font-size: 9.5px;
+            font-weight: 700;
+            color: #D97706;
+          }
           .sheet-meta {
             color: #64748B;
-            font-size: 9px;
+            font-size: 8.5px;
             text-align: right;
+            white-space: nowrap;
           }
 
           /* GRILLE D'IMPRESSION DES CARTES */
@@ -219,41 +265,36 @@ export function ExportSectionCardsModal({
             .cards-container {
               display: flex;
               flex-direction: column;
-              gap: 12px;
+              gap: 1.5mm;
             }
             .duo-row {
               display: flex;
               justify-content: space-between;
               align-items: center;
-              padding: 6px 8px;
+              padding: 1mm 2.5mm;
               border: 1px dashed #CBD5E1;
-              border-radius: 6px;
+              border-radius: 5px;
               page-break-inside: avoid;
               break-inside: avoid;
               background: #FAFAFA;
             }
             .card-unit {
-              text-align: center;
-            }
-            .card-tag {
-              font-size: 8.5px;
-              font-weight: 700;
-              color: #475569;
-              margin-bottom: 4px;
-              text-transform: uppercase;
+              display: flex;
+              align-items: center;
+              justify-content: center;
             }
           `
               : `
             .cards-container {
               display: grid;
               grid-template-columns: repeat(2, 1fr);
-              gap: 12px 16px;
+              gap: 3mm 4mm;
             }
             .card-unit {
               text-align: center;
               page-break-inside: avoid;
               break-inside: avoid;
-              padding: 4px;
+              padding: 1.5mm;
               border: 1px dashed #CBD5E1;
               border-radius: 6px;
             }
@@ -261,7 +302,7 @@ export function ExportSectionCardsModal({
               font-size: 8.5px;
               font-weight: 700;
               color: #0F172A;
-              margin-top: 4px;
+              margin-top: 3px;
             }
           `
           }
@@ -277,7 +318,7 @@ export function ExportSectionCardsModal({
             background-size: 100% 100%;
             background-position: center;
             background-repeat: no-repeat;
-            display: inline-block;
+            display: block;
           }
           .card-front {
             background-image: url('${CARTE_DEVANT_BASE64}');
@@ -287,9 +328,9 @@ export function ExportSectionCardsModal({
           }
           .qr-box {
             position: absolute;
-            right: 7.8%;
-            top: 20.3%;
-            width: 20%;
+            right: 3.5%;
+            top: 18.5%;
+            width: 26%;
             aspect-ratio: 1;
             background: #FFFFFF;
             padding: 1.5px;
@@ -303,22 +344,7 @@ export function ExportSectionCardsModal({
         </style>
       </head>
       <body>
-        <div class="sheet-header">
-          <div>
-            <div class="sheet-title">Club des Jeunes Programmeurs • Planche de Cartes d'Adhérents</div>
-            <div style="color: #FEAC03; font-weight: 700; font-size: 9.5px; margin-top: 1px;">
-              ${sectionLabel} • Effectif : ${filteredMembers.length} adhérent(s)
-            </div>
-          </div>
-          <div class="sheet-meta">
-            Format standard CR-80 (85.6 × 54 mm)<br>
-            Impression haute résolution 300 DPI
-          </div>
-        </div>
-
-        <div class="cards-container">
-          ${cardsHtml}
-        </div>
+        ${pagesHtml}
       </body>
       </html>
     `;
@@ -461,7 +487,7 @@ export function ExportSectionCardsModal({
                       onChange={(e) => setPrintLayout(e.target.value as any)}
                       className="w-full h-8 px-2.5 text-xs rounded-lg border border-[#E2E8F0] dark:border-[#383838] bg-white dark:bg-[#1a1a1a] text-[#0F172A] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#FEAC03]/40 cursor-pointer font-medium"
                     >
-                      <option value="duo">Recto & Verso côte à côte</option>
+                      <option value="duo">Recto &amp; Verso côte à côte (5/page)</option>
                       <option value="front_only">Planche Recto uniquement (8/page)</option>
                     </select>
                   </div>
@@ -474,7 +500,7 @@ export function ExportSectionCardsModal({
                       Cartes à générer
                     </span>
                     <span className="font-mono font-bold text-xs text-[#FEAC03]">
-                      {filteredMembers.length} carte(s) • ~{Math.ceil(filteredMembers.length / (printLayout === "duo" ? 3 : 8))} feuille(s) A4
+                      {filteredMembers.length} carte(s) • {Math.ceil(filteredMembers.length / (printLayout === "duo" ? 5 : 8))} feuille(s) A4
                     </span>
                   </div>
                 </div>
@@ -523,9 +549,9 @@ export function ExportSectionCardsModal({
                                 <div
                                   className="absolute bg-white p-0.5 rounded-xs"
                                   style={{
-                                    right: "7.8%",
-                                    top: "20.3%",
-                                    width: "20%",
+                                    right: "3.5%",
+                                    top: "18.5%",
+                                    width: "26%",
                                     aspectRatio: "1",
                                   }}
                                 >

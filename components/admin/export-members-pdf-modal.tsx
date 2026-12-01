@@ -34,6 +34,21 @@ interface GroupedCategory {
   members: Membre[];
 }
 
+interface SectionGroup {
+  sectionName: string;
+  totalMembers: number;
+  classes: GroupedCategory[];
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 export function ExportMembersPdfModal({
   members,
   trigger,
@@ -81,23 +96,8 @@ export function ExportMembersPdfModal({
     });
   }, [members, selectedSection, selectedType]);
 
-  // Regroupement par Licence et Programme
-  const groupedData: GroupedCategory[] = useMemo(() => {
-    const groupsMap = new Map<string, { licence: string; programme: string; list: Membre[] }>();
-
-    filteredMembers.forEach((m) => {
-      const lic = m.licence?.trim() || "Non spécifié";
-      const prog = m.programme?.trim() || "Non spécifié";
-      const key = `${lic} - ${prog}`;
-
-      const existing = groupsMap.get(key);
-      if (existing) {
-        existing.list.push(m);
-      } else {
-        groupsMap.set(key, { licence: lic, programme: prog, list: [m] });
-      }
-    });
-
+  // Regroupement hiérarchique Option A : Section de Formation -> Licence & Programme
+  const sectionGroups: SectionGroup[] = useMemo(() => {
     const licenceOrder: Record<string, number> = {
       L1: 1,
       "Licence 1": 1,
@@ -111,28 +111,79 @@ export function ExportMembersPdfModal({
       "Master 2": 6,
     };
 
-    const categories: GroupedCategory[] = Array.from(groupsMap.entries()).map(
-      ([groupKey, data]) => ({
-        groupKey,
-        licence: data.licence,
-        programme: data.programme,
-        // Trier les membres par nom puis prénom à l'intérieur du groupe
-        members: [...data.list].sort((a, b) =>
-          `${a.last_name} ${a.first_name}`.localeCompare(`${b.last_name} ${b.first_name}`)
-        ),
-      })
-    );
-
-    // Tri des groupes : d'abord par niveau de licence (L1, L2, L3...), puis par nom de filière
-    categories.sort((a, b) => {
-      const rankA = licenceOrder[a.licence] || 99;
-      const rankB = licenceOrder[b.licence] || 99;
-      if (rankA !== rankB) return rankA - rankB;
-      return a.programme.localeCompare(b.programme);
+    const sectionsMap = new Map<string, Membre[]>();
+    filteredMembers.forEach((m) => {
+      const sec = m.section?.trim() || "Dev Mobile & Site Web";
+      const existing = sectionsMap.get(sec);
+      if (existing) {
+        existing.push(m);
+      } else {
+        sectionsMap.set(sec, [m]);
+      }
     });
 
-    return categories;
+    const result: SectionGroup[] = Array.from(sectionsMap.entries()).map(
+      ([sectionName, secMembers]) => {
+        const classMap = new Map<
+          string,
+          { licence: string; programme: string; list: Membre[] }
+        >();
+
+        secMembers.forEach((m) => {
+          const lic = m.licence?.trim() || "Non spécifié";
+          const prog = m.programme?.trim() || "Non spécifié";
+          const key = `${lic} - ${prog}`;
+          const existing = classMap.get(key);
+          if (existing) {
+            existing.list.push(m);
+          } else {
+            classMap.set(key, { licence: lic, programme: prog, list: [m] });
+          }
+        });
+
+        const classes: GroupedCategory[] = Array.from(classMap.entries()).map(
+          ([groupKey, data]) => ({
+            groupKey,
+            licence: data.licence,
+            programme: data.programme,
+            members: [...data.list].sort((a, b) =>
+              `${a.last_name} ${a.first_name}`.localeCompare(`${b.last_name} ${b.first_name}`)
+            ),
+          })
+        );
+
+        classes.sort((a, b) => {
+          const rankA = licenceOrder[a.licence] || 99;
+          const rankB = licenceOrder[b.licence] || 99;
+          if (rankA !== rankB) return rankA - rankB;
+          return a.programme.localeCompare(b.programme);
+        });
+
+        return {
+          sectionName,
+          totalMembers: secMembers.length,
+          classes,
+        };
+      }
+    );
+
+    // Respecter l'ordre officiel des sections CJP
+    result.sort((a, b) => {
+      const idxA = SECTIONS_FORMATION.indexOf(a.sectionName as any);
+      const idxB = SECTIONS_FORMATION.indexOf(b.sectionName as any);
+      const orderA = idxA === -1 ? 99 : idxA;
+      const orderB = idxB === -1 ? 99 : idxB;
+      if (orderA !== orderB) return orderA - orderB;
+      return a.sectionName.localeCompare(b.sectionName);
+    });
+
+    return result;
   }, [filteredMembers]);
+
+  const totalClassGroups = useMemo(
+    () => sectionGroups.reduce((acc, s) => acc + s.classes.length, 0),
+    [sectionGroups]
+  );
 
   const totalInscrits = useMemo(
     () => filteredMembers.filter((m) => m.type_inscription === "inscrit").length,
@@ -359,9 +410,47 @@ export function ExportMembersPdfModal({
             font-weight: 500;
           }
 
+          /* EN-TÊTE DE CHAPITRE PAR SECTION (OPTION A) */
+          .section-chapter {
+            margin-top: 18px;
+            margin-bottom: 10px;
+            padding: 7px 12px;
+            background: linear-gradient(90deg, #FFFBEB 0%, #FFFFFF 100%);
+            border-left: 4px solid #FEAC03;
+            border-top: 1px solid #FDE68A;
+            border-right: 1px solid #E2E8F0;
+            border-bottom: 1px solid #E2E8F0;
+            border-radius: 0 6px 6px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            page-break-after: avoid;
+            break-after: avoid;
+          }
+          .section-chapter:first-of-type {
+            margin-top: 4px;
+          }
+          .section-chapter-title {
+            font-size: 12px;
+            font-weight: 800;
+            color: #0F172A;
+            text-transform: uppercase;
+            letter-spacing: 0.2px;
+          }
+          .section-chapter-meta {
+            font-size: 9px;
+            font-weight: 700;
+            color: #B45309;
+            background: #FEF3C7;
+            border: 1px solid #FCD34D;
+            padding: 2px 8px;
+            border-radius: 4px;
+            white-space: nowrap;
+          }
+
           /* BLOCS DE GROUPES (CLASSES) */
           .group-block {
-            margin-bottom: 14px;
+            margin-bottom: 12px;
             border: 1px solid #E2E8F0;
             border-radius: 6px;
           }
@@ -563,76 +652,90 @@ export function ExportMembersPdfModal({
               <div class="kpi-sub">Renouvellements</div>
             </div>
             <div class="kpi-card">
-              <div class="kpi-label">Filières / Classes</div>
-              <div class="kpi-value">${groupedData.length}</div>
-              <div class="kpi-sub">Groupes académiques</div>
+              <div class="kpi-label">${selectedSection === "ALL" ? "Sections • Classes" : "Filières / Classes"}</div>
+              <div class="kpi-value">${selectedSection === "ALL" ? `${sectionGroups.length} • ${totalClassGroups}` : totalClassGroups}</div>
+              <div class="kpi-sub">${selectedSection === "ALL" ? "Sections & groupes" : "Groupes académiques"}</div>
             </div>
           </div>
 
-          <!-- 3. LISTE DES MEMBRES REGROUPÉS PAR LICENCE & PROGRAMME -->
+          <!-- 3. LISTE DES MEMBRES REGROUPÉS PAR SECTION PUIS PAR CLASSE (OPTION A) -->
           ${
-            groupedData.length === 0
+            sectionGroups.length === 0
               ? '<p style="text-align:center; padding: 40px; color: #64748B; background: #F8FAFC; border: 1px dashed #CBD5E1; border-radius: 8px;">Aucun adhérent ne correspond aux filtres sélectionnés.</p>'
-              : groupedData
+              : sectionGroups
                   .map(
-                    (group) => `
-            <div class="group-block">
-              <div class="group-header">
-                <div class="group-title">
-                  <span class="group-title-icon">🎓</span>
-                  <span>${group.licence} &nbsp;•&nbsp; ${group.programme}</span>
+                    (secGroup, secIdx) => `
+            ${
+              selectedSection === "ALL"
+                ? `
+              <div class="section-chapter">
+                <div class="section-chapter-title">
+                  <span style="color: #D97706;">${secIdx + 1}.</span> Section : ${escapeHtml(secGroup.sectionName)}
                 </div>
-                <span class="group-count-badge">${group.members.length} adhérent(s)</span>
+                <div class="section-chapter-meta">
+                  ${secGroup.totalMembers} adhérent(s) • ${secGroup.classes.length} classe(s)
+                </div>
               </div>
-              <table>
-                <thead>
-                  <tr>
-                    <th style="width: 28px; text-align: center;">N°</th>
-                    <th>Nom & Prénom</th>
-                    <th style="width: 125px;">Téléphone</th>
-                    <th style="width: 170px;">Email</th>
-                    ${selectedSection === "ALL" ? '<th style="width: 135px;">Section Formation</th>' : ""}
-                    <th style="width: 100px; text-align: center;">Adhésion</th>
-                    <th style="width: 110px;">Enregistré Par</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  ${group.members
-                    .map(
-                      (m, idx) => `
+            `
+                : ""
+            }
+            ${secGroup.classes
+              .map(
+                (group) => `
+              <div class="group-block">
+                <div class="group-header">
+                  <div class="group-title">
+                    <span class="group-title-icon">🎓</span>
+                    <span>${escapeHtml(group.licence)} &nbsp;•&nbsp; ${escapeHtml(group.programme)}</span>
+                  </div>
+                  <span class="group-count-badge">${group.members.length} adhérent(s)</span>
+                </div>
+                <table>
+                  <thead>
                     <tr>
-                      <td style="text-align: center; font-weight: 700; color: #64748B;">${idx + 1}</td>
-                      <td style="font-weight: 700; color: #0F172A;">
-                        ${m.last_name.toUpperCase()} ${m.first_name}
-                      </td>
-                      <td style="font-family: monospace; font-size: 8.5px; color: #334155; white-space: nowrap;">
-                        ${formatPhoneNumber(m.phone)}
-                      </td>
-                      <td style="font-family: monospace; font-size: 8.5px; color: #64748B;">
-                        ${m.email}
-                      </td>
-                      ${
-                        selectedSection === "ALL"
-                          ? `<td class="tag-section-col">${m.section || "Dev Mobile & Site Web"}</td>`
-                          : ""
-                      }
-                      <td style="text-align: center;">
-                        ${
-                          m.type_inscription === "reinscrit"
-                            ? '<span class="badge-reinscrit">Réinscription</span>'
-                            : '<span class="badge-inscrit">Inscription</span>'
-                        }
-                      </td>
-                      <td style="color: #64748B; font-size: 8.5px; font-weight: 500;">
-                        ${m.added_by_name || "Admin CJP"}
-                      </td>
+                      <th style="width: 26px; text-align: center;">N°</th>
+                      <th>Nom &amp; Prénom</th>
+                      <th style="width: 112px;">Téléphone</th>
+                      <th style="width: 160px;">Email</th>
+                      <th style="width: 82px; text-align: center;">Adhésion</th>
+                      <th style="width: 100px;">Enregistré Par</th>
                     </tr>
-                  `
-                    )
-                    .join("")}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    ${group.members
+                      .map(
+                        (m, idx) => `
+                      <tr>
+                        <td style="text-align: center; font-weight: 700; color: #64748B;">${idx + 1}</td>
+                        <td style="font-weight: 700; color: #0F172A;">
+                          ${escapeHtml(m.last_name.toUpperCase())} ${escapeHtml(m.first_name)}
+                        </td>
+                        <td style="font-family: monospace; font-size: 8.5px; color: #334155; white-space: nowrap;">
+                          ${escapeHtml(formatPhoneNumber(m.phone))}
+                        </td>
+                        <td style="font-family: monospace; font-size: 8.5px; color: #64748B;">
+                          ${escapeHtml(m.email)}
+                        </td>
+                        <td style="text-align: center;">
+                          ${
+                            m.type_inscription === "reinscrit"
+                              ? '<span class="badge-reinscrit">Réinscription</span>'
+                              : '<span class="badge-inscrit">Inscription</span>'
+                          }
+                        </td>
+                        <td style="color: #64748B; font-size: 8.5px; font-weight: 500;">
+                          ${escapeHtml(m.added_by_name || "Admin CJP")}
+                        </td>
+                      </tr>
+                    `
+                      )
+                      .join("")}
+                  </tbody>
+                </table>
+              </div>
+            `
+              )
+              .join("")}
           `
                   )
                   .join("")
@@ -800,7 +903,10 @@ export function ExportMembersPdfModal({
                       Sélection actuelle
                     </span>
                     <span className="font-mono font-bold text-xs text-[#FEAC03]">
-                      {filteredMembers.length} membres • {groupedData.length} groupe(s)
+                      {filteredMembers.length} membres •{" "}
+                      {selectedSection === "ALL"
+                        ? `${sectionGroups.length} sections • ${totalClassGroups} classes`
+                        : `${totalClassGroups} groupe(s)`}
                     </span>
                   </div>
                 </div>
@@ -854,66 +960,95 @@ export function ExportMembersPdfModal({
                       <div className="text-sm font-extrabold text-amber-700">{totalReinscrits}</div>
                     </div>
                     <div className="bg-[#F8FAFC] border border-[#E2E8F0] p-2 rounded-lg">
-                      <div className="text-[9px] text-[#64748B] uppercase font-bold">Filières / Classes</div>
-                      <div className="text-sm font-extrabold text-[#0F172A]">{groupedData.length}</div>
+                      <div className="text-[9px] text-[#64748B] uppercase font-bold">
+                        {selectedSection === "ALL" ? "Sections • Classes" : "Filières / Classes"}
+                      </div>
+                      <div className="text-sm font-extrabold text-[#0F172A]">
+                        {selectedSection === "ALL"
+                          ? `${sectionGroups.length} • ${totalClassGroups}`
+                          : totalClassGroups}
+                      </div>
                     </div>
                   </div>
 
-                  {/* GROUPES PAR LICENCE ET PROGRAMME */}
-                  {groupedData.length === 0 ? (
+                  {/* GROUPES PAR SECTION PUIS PAR LICENCE ET PROGRAMME (OPTION A) */}
+                  {sectionGroups.length === 0 ? (
                     <div className="py-12 text-center text-xs text-[#64748B] bg-[#F8FAFC] rounded-lg border border-dashed border-[#CBD5E1]">
                       Aucun membre ne correspond à cette sélection.
                     </div>
                   ) : (
-                    groupedData.map((group) => (
-                      <div key={group.groupKey} className="border border-[#E2E8F0] rounded-lg overflow-hidden shadow-2xs">
-                        <div className="bg-[#0F172A] text-white px-3 py-1.5 font-bold text-[11px] flex items-center justify-between">
-                          <span className="flex items-center gap-1.5">
-                            <span className="text-[#FEAC03]">🎓</span>
-                            <span>{group.licence} • {group.programme}</span>
-                          </span>
-                          <span className="text-[9.5px] font-semibold bg-[#FEAC03]/20 text-[#FEAC03] border border-[#FEAC03]/40 px-2 py-0.5 rounded">
-                            {group.members.length} adhérent(s)
-                          </span>
-                        </div>
-                        <table className="w-full text-left text-[9.5px]">
-                          <thead className="bg-[#F1F5F9] text-[#475569] uppercase font-bold text-[8px] border-b border-[#E2E8F0]">
-                            <tr>
-                              <th className="p-1.5 w-6 text-center">N°</th>
-                              <th className="p-1.5">Nom & Prénom</th>
-                              <th className="p-1.5 w-32">Téléphone</th>
-                              <th className="p-1.5">Email</th>
-                              <th className="p-1.5 text-center">Type</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-[#E2E8F0]">
-                            {group.members.map((m, idx) => (
-                              <tr key={m.id} className="hover:bg-slate-50">
-                                <td className="p-1.5 text-center text-[#64748B] font-semibold">{idx + 1}</td>
-                                <td className="p-1.5 font-bold text-[#0F172A]">
-                                  {m.last_name.toUpperCase()} {m.first_name}
-                                </td>
-                                <td className="p-1.5 font-mono text-[8.5px] text-[#334155] whitespace-nowrap">
-                                  {formatPhoneNumber(m.phone)}
-                                </td>
-                                <td className="p-1.5 font-mono text-[8.5px] text-[#64748B] truncate max-w-[120px]">
-                                  {m.email}
-                                </td>
-                                <td className="p-1.5 text-center">
-                                  <span
-                                    className={`text-[8px] font-bold px-1.5 py-0.5 rounded ${
-                                      m.type_inscription === "reinscrit"
-                                        ? "bg-amber-50 text-amber-800 border border-amber-200"
-                                        : "bg-emerald-50 text-emerald-800 border border-emerald-200"
-                                    }`}
-                                  >
-                                    {m.type_inscription === "reinscrit" ? "Réinscrit" : "Inscrit"}
-                                  </span>
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
+                    sectionGroups.map((secGroup, secIdx) => (
+                      <div key={secGroup.sectionName} className="space-y-2.5">
+                        {selectedSection === "ALL" && (
+                          <div className="bg-gradient-to-r from-[#FFFBEB] to-white border border-[#E2E8F0] border-l-4 border-l-[#FEAC03] px-3 py-1.5 rounded-r-lg flex items-center justify-between">
+                            <span className="font-extrabold text-[11px] uppercase text-[#0F172A]">
+                              <span className="text-[#D97706] mr-1">{secIdx + 1}.</span>
+                              Section : {secGroup.sectionName}
+                            </span>
+                            <span className="text-[9px] font-bold bg-[#FEF3C7] text-[#B45309] border border-[#FCD34D] px-2 py-0.5 rounded">
+                              {secGroup.totalMembers} adhérent(s) • {secGroup.classes.length} classe(s)
+                            </span>
+                          </div>
+                        )}
+
+                        {secGroup.classes.map((group) => (
+                          <div
+                            key={`${secGroup.sectionName}-${group.groupKey}`}
+                            className="border border-[#E2E8F0] rounded-lg overflow-hidden shadow-2xs"
+                          >
+                            <div className="bg-[#0F172A] text-white px-3 py-1.5 font-bold text-[11px] flex items-center justify-between">
+                              <span className="flex items-center gap-1.5">
+                                <span className="text-[#FEAC03]">🎓</span>
+                                <span>
+                                  {group.licence} • {group.programme}
+                                </span>
+                              </span>
+                              <span className="text-[9.5px] font-semibold bg-[#FEAC03]/20 text-[#FEAC03] border border-[#FEAC03]/40 px-2 py-0.5 rounded">
+                                {group.members.length} adhérent(s)
+                              </span>
+                            </div>
+                            <table className="w-full text-left text-[9.5px]">
+                              <thead className="bg-[#F1F5F9] text-[#475569] uppercase font-bold text-[8px] border-b border-[#E2E8F0]">
+                                <tr>
+                                  <th className="p-1.5 w-6 text-center">N°</th>
+                                  <th className="p-1.5">Nom &amp; Prénom</th>
+                                  <th className="p-1.5 w-32">Téléphone</th>
+                                  <th className="p-1.5">Email</th>
+                                  <th className="p-1.5 text-center">Type</th>
+                                </tr>
+                              </thead>
+                              <tbody className="divide-y divide-[#E2E8F0]">
+                                {group.members.map((m, idx) => (
+                                  <tr key={m.id} className="hover:bg-slate-50">
+                                    <td className="p-1.5 text-center text-[#64748B] font-semibold">
+                                      {idx + 1}
+                                    </td>
+                                    <td className="p-1.5 font-bold text-[#0F172A]">
+                                      {m.last_name.toUpperCase()} {m.first_name}
+                                    </td>
+                                    <td className="p-1.5 font-mono text-[8.5px] text-[#334155] whitespace-nowrap">
+                                      {formatPhoneNumber(m.phone)}
+                                    </td>
+                                    <td className="p-1.5 font-mono text-[8.5px] text-[#64748B] truncate max-w-[140px]">
+                                      {m.email}
+                                    </td>
+                                    <td className="p-1.5 text-center">
+                                      <span
+                                        className={`text-[8px] font-bold px-1.5 py-0.5 rounded ${
+                                          m.type_inscription === "reinscrit"
+                                            ? "bg-amber-50 text-amber-800 border border-amber-200"
+                                            : "bg-emerald-50 text-emerald-800 border border-emerald-200"
+                                        }`}
+                                      >
+                                        {m.type_inscription === "reinscrit" ? "Réinscrit" : "Inscrit"}
+                                      </span>
+                                    </td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        ))}
                       </div>
                     ))
                   )}

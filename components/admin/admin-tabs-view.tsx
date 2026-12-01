@@ -31,6 +31,8 @@ import { CreateMemberModal } from "@/components/admin/create-member-modal";
 import { ExportMembersPdfModal } from "@/components/admin/export-members-pdf-modal";
 import { ExportSectionCardsModal } from "@/components/cards/export-section-cards-modal";
 import { MemberCardModal } from "@/components/cards/member-card-modal";
+import { ExportCommitteeCardsModal } from "@/components/cards/export-committee-cards-modal";
+import { CommitteeCardModal } from "@/components/cards/committee-card-modal";
 import { formatPhoneNumber } from "@/lib/utils";
 import { EditMemberModal } from "@/components/members/edit-member-modal";
 import { MemberDeleteButton } from "@/components/members/member-delete-button";
@@ -491,7 +493,11 @@ export function AdminTabsView({
                 Cliquez sur le crayon pour ajouter la photo, l&apos;email ou le contact de chaque responsable.
               </CardDescription>
             </div>
-            <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <ExportCommitteeCardsModal
+                organisateurs={organisateurs}
+                orgaMembershipMap={orgaMembershipMap}
+              />
               <CreateOrganisateurModal />
             </div>
           </CardHeader>
@@ -675,6 +681,10 @@ export function AdminTabsView({
                       )}
 
                       <div className="flex items-center gap-1 shrink-0">
+                        <CommitteeCardModal
+                          organisateur={orga}
+                          membership={orgaMembershipMap.get(orga.id)}
+                        />
                         <InviteOrganisateurButton organisateur={orga} />
                         <EditOrganisateurModal organisateur={orga} />
                         <OrganisateurDeleteButton

@@ -94,9 +94,9 @@ export function MemberCardModal({ member, trigger }: MemberCardModalProps) {
             qrImg.onload = res;
           });
 
-          const qrX = 730;
-          const qrY = 120;
-          const qrSize = 200;
+          const qrX = 709;
+          const qrY = 109;
+          const qrSize = 261;
 
           // Fond blanc net
           ctx.fillStyle = "#FFFFFF";
@@ -218,9 +218,9 @@ export function MemberCardModal({ member, trigger }: MemberCardModalProps) {
           }
           .qr-box {
             position: absolute;
-            right: 7.5%;
-            top: 20%;
-            width: 20%;
+            right: 3.5%;
+            top: 18.5%;
+            width: 26%;
             aspect-ratio: 1;
             background: #FFFFFF;
             padding: 2px;
@@ -409,9 +409,9 @@ export function MemberCardModal({ member, trigger }: MemberCardModalProps) {
                       <div
                         className="absolute bg-white p-1 rounded-sm shadow-md"
                         style={{
-                          right: "7.8%",
-                          top: "20.3%",
-                          width: "20%",
+                          right: "3.5%",
+                          top: "18.5%",
+                          width: "26%",
                           aspectRatio: "1",
                         }}
                       >
