@@ -78,3 +78,33 @@ export interface Versement {
   notes?: string | null;
   created_at: string;
 }
+
+export type DepenseCategory =
+  | "Cartes & Badges"
+  | "Matériel & Logistique"
+  | "Événement & Formation"
+  | "Communication"
+  | "Fonctionnement"
+  | "Autre";
+
+export const DEPENSE_CATEGORIES: DepenseCategory[] = [
+  "Cartes & Badges",
+  "Matériel & Logistique",
+  "Événement & Formation",
+  "Communication",
+  "Fonctionnement",
+  "Autre",
+];
+
+export interface Depense {
+  id: number;
+  title: string;
+  category: DepenseCategory | string;
+  amount: number;
+  beneficiary?: string | null;
+  notes?: string | null;
+  expense_date: string;
+  recorded_by: number;
+  recorded_by_name?: string | null;
+  created_at: string;
+}

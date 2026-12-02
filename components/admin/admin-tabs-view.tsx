@@ -17,8 +17,19 @@ import {
   ShieldCheck,
   RotateCcw,
   ArrowUpDown,
+  TrendingDown,
+  Wallet,
+  Tag,
 } from "lucide-react";
-import { Membre, Organisateur, PermissionCode, SECTIONS_FORMATION, Versement } from "@/lib/types";
+import {
+  Depense,
+  DEPENSE_CATEGORIES,
+  Membre,
+  Organisateur,
+  PermissionCode,
+  SECTIONS_FORMATION,
+  Versement,
+} from "@/lib/types";
 import { TARIF_INSCRIPTION, TARIF_REINSCRIPTION } from "@/lib/constants";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -43,6 +54,9 @@ import { OrganisateurDeleteButton } from "@/components/admin/organisateur-delete
 import { InviteOrganisateurButton } from "@/components/admin/invite-organisateur-button";
 import { RecordVersementModal } from "@/components/admin/record-versement-modal";
 import { ReinscrireOrganisateurModal } from "@/components/admin/reinscrire-organisateur-modal";
+import { DepenseModal } from "@/components/admin/depense-modal";
+import { DepenseDeleteButton } from "@/components/admin/depense-delete-button";
+import { ExportFinancesPdfModal } from "@/components/admin/export-finances-pdf-modal";
 
 interface AdminUserItem {
   id: number;
@@ -65,6 +79,7 @@ interface AdminTabsViewProps {
   organisateurs: Organisateur[];
   members: Membre[];
   versements?: Versement[];
+  depenses?: Depense[];
 }
 
 export function AdminTabsView({
@@ -72,17 +87,24 @@ export function AdminTabsView({
   organisateurs,
   members,
   versements = [],
+  depenses = [],
 }: AdminTabsViewProps) {
   const [mounted, setMounted] = useState(false);
   useEffect(() => {
     setMounted(true);
   }, []);
 
-  const [activeTab, setActiveTab] = useState<"users" | "organisateurs" | "members" | "versements">("organisateurs");
+  const [activeTab, setActiveTab] = useState<
+    "users" | "organisateurs" | "members" | "versements" | "depenses"
+  >("organisateurs");
 
   // Filtres pour les versements
   const [versementSearch, setVersementSearch] = useState("");
   const [versementRoleFilter, setVersementRoleFilter] = useState<string>("ALL");
+
+  // Filtres pour les dépenses
+  const [depenseSearch, setDepenseSearch] = useState("");
+  const [depenseCategoryFilter, setDepenseCategoryFilter] = useState<string>("ALL");
 
   // Collecteurs d'inscriptions (Chefs de classe, Membres du Bureau, Admins, ou utilisateurs ayant inscrit des membres)
   const collectors = useMemo(() => {
@@ -296,7 +318,7 @@ export function AdminTabsView({
       {/* ========================================================================= */}
       {/* 1. BARRE D'ONGLETS DESKTOP (HAUT DE PAGE)                                 */}
       {/* ========================================================================= */}
-      <div className="hidden sm:grid bg-[#F7F7F7] dark:bg-[#1a1a1a] p-1.5 rounded-2xl border border-[#E5E5E5] dark:border-[#383838] grid-cols-4 gap-1.5 shadow-xs">
+      <div className="hidden sm:grid bg-[#F7F7F7] dark:bg-[#1a1a1a] p-1.5 rounded-2xl border border-[#E5E5E5] dark:border-[#383838] grid-cols-5 gap-1.5 shadow-xs">
         <button
           type="button"
           onClick={() => setActiveTab("organisateurs")}
@@ -360,6 +382,22 @@ export function AdminTabsView({
             {versements.length}
           </span>
         </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab("depenses")}
+          className={`flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl font-heading text-sm font-semibold transition-all cursor-pointer ${
+            activeTab === "depenses"
+              ? "bg-white dark:bg-[#262626] text-rose-500 shadow-xs ring-1 ring-rose-500/30"
+              : "text-[#737373] dark:text-[#A3A3A3] hover:text-[#171717] dark:hover:text-white"
+          }`}
+        >
+          <TrendingDown className="w-4 h-4 shrink-0 text-rose-500" />
+          <span className="truncate">Dépenses</span>
+          <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono bg-rose-500/15 text-rose-500 font-bold shrink-0">
+            {depenses.length}
+          </span>
+        </button>
       </div>
 
       {/* ========================================================================= */}
@@ -373,7 +411,7 @@ export function AdminTabsView({
             className="sm:hidden fixed bottom-0 left-0 right-0 z-50 w-full bg-white dark:bg-[#141414] border-t border-[#E5E5E5] dark:border-[#2b2b2b] shadow-2xl px-2 pt-1.5 pb-2 pb-[max(0.6rem,env(safe-area-inset-bottom))] m-0"
             style={{ bottom: 0, left: 0, right: 0 }}
           >
-            <div className="grid grid-cols-4 gap-1 max-w-md mx-auto">
+            <div className="grid grid-cols-5 gap-1 max-w-md mx-auto">
               {/* COMITÉ */}
               <button
                 type="button"
@@ -467,6 +505,30 @@ export function AdminTabsView({
                 </span>
                 {activeTab === "versements" && (
                   <span className="absolute bottom-0 w-6 h-0.5 rounded-full bg-[#FFA500]" />
+                )}
+              </button>
+
+              {/* DÉPENSES */}
+              <button
+                type="button"
+                onClick={() => setActiveTab("depenses")}
+                className={`relative flex flex-col items-center justify-center py-1 px-0.5 rounded-xl transition-all cursor-pointer ${
+                  activeTab === "depenses"
+                    ? "text-rose-500"
+                    : "text-[#737373] dark:text-[#999999] hover:text-[#171717] dark:hover:text-white"
+                }`}
+              >
+                <div className="relative flex items-center justify-center">
+                  <TrendingDown className={`w-5 h-5 transition-transform ${activeTab === "depenses" ? "scale-110 text-rose-500" : "text-[#737373] dark:text-[#999999]"}`} />
+                  <span className="absolute -top-1.5 -right-3 px-1 min-w-[15px] h-3.5 rounded-full text-[9px] font-mono font-bold flex items-center justify-center bg-rose-500/20 text-rose-500">
+                    {depenses.length}
+                  </span>
+                </div>
+                <span className={`text-[10px] mt-1 font-heading tracking-tight truncate max-w-full ${activeTab === "depenses" ? "font-bold text-rose-500" : "font-medium"}`}>
+                  Dépenses
+                </span>
+                {activeTab === "depenses" && (
+                  <span className="absolute bottom-0 w-6 h-0.5 rounded-full bg-rose-500" />
                 )}
               </button>
             </div>
@@ -1958,6 +2020,298 @@ export function AdminTabsView({
                       );
                     })}
                   </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        );
+      })()}
+
+      {/* ========================================================================= */}
+      {/* ONGLET 5 : GESTION DES DÉPENSES & TRÉSORERIE DU CLUB                     */}
+      {/* ========================================================================= */}
+      {activeTab === "depenses" && (() => {
+        const totalRecettesGlobal = members.reduce(
+          (acc, m) =>
+            acc + (m.type_inscription === "inscrit" ? TARIF_INSCRIPTION : TARIF_REINSCRIPTION),
+          0
+        );
+        const totalVerseGlobal = versements.reduce((sum, v) => sum + v.amount, 0);
+        const resteARecuperer = Math.max(0, totalRecettesGlobal - totalVerseGlobal);
+        const totalDepensesGlobal = depenses.reduce((sum, d) => sum + d.amount, 0);
+        const soldeEnCaisse = totalVerseGlobal - totalDepensesGlobal;
+
+        const filteredDepenses = depenses.filter((d) => {
+          const q = depenseSearch.toLowerCase().trim();
+          const matchSearch =
+            !q ||
+            d.title.toLowerCase().includes(q) ||
+            (d.beneficiary && d.beneficiary.toLowerCase().includes(q)) ||
+            (d.notes && d.notes.toLowerCase().includes(q));
+
+          const matchCategory =
+            depenseCategoryFilter === "ALL" || d.category === depenseCategoryFilter;
+
+          return matchSearch && matchCategory;
+        });
+
+        const totalDepensesFiltered = filteredDepenses.reduce((sum, d) => sum + d.amount, 0);
+
+        return (
+          <div className="space-y-4 sm:space-y-6 animate-in fade-in duration-200">
+            <Card className="border-rose-500/25 shadow-sm overflow-hidden">
+              <CardHeader className="p-4 sm:p-5 border-b border-[#E5E5E5] dark:border-[#383838] bg-gradient-to-r from-rose-500/10 via-transparent to-transparent">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <CardTitle className="text-sm sm:text-base flex items-center gap-2">
+                        <TrendingDown className="w-4 h-4 text-rose-500" />
+                        Gestion des Dépenses &amp; Trésorerie CJP
+                      </CardTitle>
+                      <Badge variant="cjp" size="sm">
+                        {depenses.length} opération(s)
+                      </Badge>
+                    </div>
+                    <CardDescription className="text-xs mt-0.5">
+                      Enregistrez les sorties de fonds (impression cartes, matériel, événements) et suivez le solde réel disponible en caisse.
+                    </CardDescription>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <ExportFinancesPdfModal
+                      depenses={depenses}
+                      totalRecettes={totalRecettesGlobal}
+                      totalVerse={totalVerseGlobal}
+                      resteARecuperer={resteARecuperer}
+                    />
+                    <DepenseModal soldeEnCaisse={soldeEnCaisse} />
+                  </div>
+                </div>
+
+                {/* 3 CARTES RÉCAP TRÉSORERIE */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-3">
+                  <div className="p-3 rounded-xl bg-white dark:bg-[#202020] border border-emerald-200 dark:border-emerald-900/50">
+                    <div className="text-[11px] text-emerald-700 dark:text-emerald-400 uppercase font-medium">
+                      Total Versé en Caisse
+                    </div>
+                    <div className="font-heading font-bold text-base sm:text-lg text-emerald-600 dark:text-emerald-400 mt-0.5 font-mono">
+                      +{totalVerseGlobal.toLocaleString("fr-FR")} GNF
+                    </div>
+                    <div className="text-[10px] text-[#737373] dark:text-[#A3A3A3] mt-0.5">
+                      Fonds disponibles encaissés
+                    </div>
+                  </div>
+
+                  <div className="p-3 rounded-xl bg-white dark:bg-[#202020] border border-rose-200 dark:border-rose-900/50">
+                    <div className="text-[11px] text-rose-700 dark:text-rose-400 uppercase font-medium">
+                      Total des Dépenses
+                    </div>
+                    <div className="font-heading font-bold text-base sm:text-lg text-rose-600 dark:text-rose-400 mt-0.5 font-mono">
+                      -{totalDepensesGlobal.toLocaleString("fr-FR")} GNF
+                    </div>
+                    <div className="text-[10px] text-rose-600/80 dark:text-rose-400/80 mt-0.5">
+                      {depenses.length} sortie(s) enregistrée(s)
+                    </div>
+                  </div>
+
+                  <div className="p-3 rounded-xl bg-white dark:bg-[#202020] border border-cyan-200 dark:border-cyan-900/50">
+                    <div className="text-[11px] text-cyan-700 dark:text-cyan-400 uppercase font-medium">
+                      Solde Net en Caisse
+                    </div>
+                    <div
+                      className={`font-heading font-bold text-base sm:text-lg mt-0.5 font-mono ${
+                        soldeEnCaisse >= 0
+                          ? "text-cyan-600 dark:text-cyan-400"
+                          : "text-rose-600 dark:text-rose-400"
+                      }`}
+                    >
+                      {soldeEnCaisse.toLocaleString("fr-FR")} GNF
+                    </div>
+                    <div className="text-[10px] text-[#737373] dark:text-[#A3A3A3] mt-0.5">
+                      Versé − Dépenses
+                    </div>
+                  </div>
+                </div>
+              </CardHeader>
+
+              {/* RECHERCHE & FILTRE CATÉGORIE */}
+              <div className="p-2.5 sm:p-3.5 bg-[#F7F7F7]/50 dark:bg-[#1a1a1a]/50 border-b border-[#E5E5E5] dark:border-[#383838] flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-2.5">
+                <div className="relative flex-1 max-w-md">
+                  <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#737373]" />
+                  <Input
+                    placeholder="Rechercher par motif, bénéficiaire, notes..."
+                    value={depenseSearch}
+                    onChange={(e) => setDepenseSearch(e.target.value)}
+                    className="pl-8 text-xs py-1.5"
+                  />
+                </div>
+
+                <div className="flex items-center gap-1 overflow-x-auto pb-1 lg:pb-0">
+                  <button
+                    type="button"
+                    onClick={() => setDepenseCategoryFilter("ALL")}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer shrink-0 ${
+                      depenseCategoryFilter === "ALL"
+                        ? "bg-[#FFA500] text-[#171717] font-semibold shadow-xs"
+                        : "bg-white dark:bg-[#262626] text-[#737373] dark:text-[#A3A3A3] hover:text-[#171717] border border-[#E5E5E5] dark:border-[#383838]"
+                    }`}
+                  >
+                    Toutes ({depenses.length})
+                  </button>
+                  {DEPENSE_CATEGORIES.map((cat) => (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setDepenseCategoryFilter(cat)}
+                      className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer shrink-0 ${
+                        depenseCategoryFilter === cat
+                          ? "bg-[#FFA500] text-[#171717] font-semibold shadow-xs"
+                          : "bg-white dark:bg-[#262626] text-[#737373] dark:text-[#A3A3A3] hover:text-[#171717] border border-[#E5E5E5] dark:border-[#383838]"
+                      }`}
+                    >
+                      {cat}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* LISTE / TABLEAU DES DÉPENSES */}
+              <CardContent className="p-0">
+                {filteredDepenses.length === 0 ? (
+                  <div className="p-10 text-center space-y-3">
+                    <div className="w-11 h-11 rounded-2xl bg-rose-500/10 text-rose-500 flex items-center justify-center mx-auto">
+                      <Wallet className="w-5 h-5" />
+                    </div>
+                    <div className="text-xs text-[#737373] dark:text-[#A3A3A3]">
+                      {depenses.length === 0
+                        ? "Aucune dépense enregistrée pour le moment. Cliquez sur « Nouvelle Dépense » pour ajouter une sortie de caisse."
+                        : "Aucune dépense ne correspond à votre recherche ou catégorie."}
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    {/* VUE MOBILE */}
+                    <div className="block md:hidden p-2.5 space-y-2">
+                      {filteredDepenses.map((d) => (
+                        <div
+                          key={d.id}
+                          className="p-3.5 rounded-xl border border-[#E5E5E5] dark:border-[#383838] bg-white dark:bg-[#1f1f1f] space-y-2 shadow-xs"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <h4 className="font-heading font-semibold text-xs text-[#171717] dark:text-white break-words">
+                                {d.title}
+                              </h4>
+                              <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+                                <Badge variant="outline" size="sm" className="text-[9px]">
+                                  {d.category}
+                                </Badge>
+                                <span className="text-[10px] font-mono text-[#737373] dark:text-[#A3A3A3]">
+                                  {new Date(d.expense_date).toLocaleDateString("fr-FR")}
+                                </span>
+                              </div>
+                            </div>
+                            <span className="font-mono font-bold text-xs text-rose-600 dark:text-rose-400 shrink-0">
+                              -{d.amount.toLocaleString("fr-FR")} GNF
+                            </span>
+                          </div>
+
+                          {(d.beneficiary || d.notes) && (
+                            <div className="text-[11px] text-[#737373] dark:text-[#A3A3A3] space-y-0.5">
+                              {d.beneficiary && (
+                                <div>
+                                  Bénéficiaire : <strong className="text-[#171717] dark:text-white">{d.beneficiary}</strong>
+                                </div>
+                              )}
+                              {d.notes && <div className="italic">&ldquo;{d.notes}&rdquo;</div>}
+                            </div>
+                          )}
+
+                          <div className="pt-2 border-t border-[#E5E5E5] dark:border-[#333333] flex items-center justify-between text-[10px] text-[#737373]">
+                            <span>Par : {d.recorded_by_name || "Admin"}</span>
+                            <div className="flex items-center gap-1">
+                              <DepenseModal depense={d} soldeEnCaisse={soldeEnCaisse} />
+                              <DepenseDeleteButton id={d.id} title={d.title} amount={d.amount} />
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* VUE TABLEAU DESKTOP */}
+                    <div className="hidden md:block overflow-x-auto">
+                      <table className="w-full text-left text-xs">
+                        <thead className="bg-[#F7F7F7] dark:bg-[#1f1f1f] border-b border-[#E5E5E5] dark:border-[#383838] text-[#737373] dark:text-[#A3A3A3] uppercase text-[11px] font-semibold">
+                          <tr>
+                            <th className="px-4 py-3">Date</th>
+                            <th className="px-4 py-3">Motif &amp; Justificatif</th>
+                            <th className="px-4 py-3">Catégorie</th>
+                            <th className="px-4 py-3">Bénéficiaire</th>
+                            <th className="px-4 py-3">Enregistré par</th>
+                            <th className="px-4 py-3 text-right">Montant</th>
+                            <th className="px-4 py-3 text-right">Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[#E5E5E5] dark:divide-[#2e2e2e]">
+                          {filteredDepenses.map((d) => (
+                            <tr
+                              key={d.id}
+                              className="hover:bg-[#F7F7F7]/60 dark:hover:bg-[#222222]/80 transition-colors"
+                            >
+                              <td className="px-4 py-3 font-mono text-[11px] text-[#737373] dark:text-[#A3A3A3] whitespace-nowrap">
+                                <span className="inline-flex items-center gap-1.5">
+                                  <Calendar className="w-3 h-3 text-[#FFA500]" />
+                                  {new Date(d.expense_date).toLocaleDateString("fr-FR")}
+                                </span>
+                              </td>
+                              <td className="px-4 py-3">
+                                <div className="font-semibold text-[#171717] dark:text-white">
+                                  {d.title}
+                                </div>
+                                {d.notes && (
+                                  <div className="text-[11px] text-[#737373] dark:text-[#A3A3A3] italic mt-0.5">
+                                    {d.notes}
+                                  </div>
+                                )}
+                              </td>
+                              <td className="px-4 py-3 whitespace-nowrap">
+                                <Badge variant="outline" size="sm" className="text-[10px] gap-1">
+                                  <Tag className="w-2.5 h-2.5 text-[#FFA500]" />
+                                  {d.category}
+                                </Badge>
+                              </td>
+                              <td className="px-4 py-3 text-[#737373] dark:text-[#A3A3A3]">
+                                {d.beneficiary || "—"}
+                              </td>
+                              <td className="px-4 py-3 text-[#737373] dark:text-[#A3A3A3] text-[11px]">
+                                {d.recorded_by_name || "Admin"}
+                              </td>
+                              <td className="px-4 py-3 text-right font-mono font-bold text-rose-600 dark:text-rose-400 whitespace-nowrap">
+                                -{d.amount.toLocaleString("fr-FR")} GNF
+                              </td>
+                              <td className="px-4 py-3 text-right whitespace-nowrap">
+                                <div className="inline-flex items-center gap-1">
+                                  <DepenseModal depense={d} soldeEnCaisse={soldeEnCaisse} />
+                                  <DepenseDeleteButton id={d.id} title={d.title} amount={d.amount} />
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                        <tfoot className="bg-[#FFF4D6]/40 dark:bg-[#FFA500]/5 border-t border-[#E5E5E5] dark:border-[#383838]">
+                          <tr>
+                            <td colSpan={5} className="px-4 py-2.5 text-right font-semibold text-xs">
+                              Total affiché ({filteredDepenses.length} dépense(s)) :
+                            </td>
+                            <td className="px-4 py-2.5 text-right font-mono font-extrabold text-sm text-rose-600 dark:text-rose-400 whitespace-nowrap">
+                              -{totalDepensesFiltered.toLocaleString("fr-FR")} GNF
+                            </td>
+                            <td />
+                          </tr>
+                        </tfoot>
+                      </table>
+                    </div>
+                  </>
                 )}
               </CardContent>
             </Card>

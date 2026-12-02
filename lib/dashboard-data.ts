@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { Membre, Organisateur, SessionUser, Versement } from "@/lib/types";
+import { Depense, Membre, Organisateur, SessionUser, Versement } from "@/lib/types";
 import { unstable_cache } from "next/cache";
 
 // ============================================================================
@@ -225,7 +225,7 @@ export async function getBureauDashboardData(user?: SessionUser) {
 export async function getAdminDashboardData() {
   const fetcher = async () => {
     try {
-      const [settingRes, memberRes, userRes, orgaRes, versementRes] = await db.batch(
+      const [settingRes, memberRes, userRes, orgaRes, versementRes, depenseRes] = await db.batch(
         [
           "SELECT value FROM app_setting WHERE key = 'inscriptions_ouvertes' LIMIT 1;",
           `
@@ -270,6 +270,14 @@ export async function getAdminDashboardData() {
           FROM versement v
           LEFT JOIN user u ON v.recorded_by = u.id
           ORDER BY v.created_at DESC;
+          `,
+          `
+          SELECT
+            d.id, d.title, d.category, d.amount, d.beneficiary, d.notes, d.expense_date, d.recorded_by, d.created_at,
+            COALESCE(u.first_name || ' ' || u.last_name, u.email, 'Admin') as recorded_by_name
+          FROM depense d
+          LEFT JOIN user u ON d.recorded_by = u.id
+          ORDER BY d.expense_date DESC, d.created_at DESC;
           `,
         ],
         "read"
@@ -340,15 +348,35 @@ export async function getAdminDashboardData() {
         created_at: r.created_at as string,
       }));
 
-      return { inscriptionsOpen, members, users, organisateurs, versements };
+      const depenses: Depense[] = (depenseRes?.rows || []).map((r: any) => ({
+        id: Number(r.id),
+        title: r.title as string,
+        category: (r.category as string) || "Autre",
+        amount: Number(r.amount),
+        beneficiary: (r.beneficiary as string) || null,
+        notes: (r.notes as string) || null,
+        expense_date: r.expense_date as string,
+        recorded_by: Number(r.recorded_by || 0),
+        recorded_by_name: (r.recorded_by_name as string) || "Admin",
+        created_at: r.created_at as string,
+      }));
+
+      return { inscriptionsOpen, members, users, organisateurs, versements, depenses };
     } catch (err) {
       console.error("Erreur getAdminDashboardData batch:", err);
-      return { inscriptionsOpen: true, members: [], users: [], organisateurs: [], versements: [] };
+      return {
+        inscriptionsOpen: true,
+        members: [],
+        users: [],
+        organisateurs: [],
+        versements: [],
+        depenses: [],
+      };
     }
   };
 
   return unstable_cache(fetcher, ["admin-dashboard-data"], {
     revalidate: 15,
-    tags: ["membres", "users", "organisateurs", "versements", "admin-data"],
+    tags: ["membres", "users", "organisateurs", "versements", "depenses", "admin-data"],
   })();
 }

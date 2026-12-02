@@ -12,11 +12,11 @@ import { AdminTabsView } from "@/components/admin/admin-tabs-view";
 import { Membre, Organisateur } from "@/lib/types";
 import {
   Users,
-  UserCheck,
-  UserPlus,
   Coins,
   CheckCircle2,
   Receipt,
+  TrendingDown,
+  Wallet,
 } from "lucide-react";
 
 export const instant = false;
@@ -39,7 +39,7 @@ export default async function AdminDashboardPage() {
     redirect("/profil");
   }
 
-  const { inscriptionsOpen, members, users, organisateurs, versements } = await getAdminDashboardData();
+  const { inscriptionsOpen, members, users, organisateurs, versements, depenses } = await getAdminDashboardData();
 
   const totalMembers = members.length;
   const inscrits = members.filter((m) => m.type_inscription === "inscrit").length;
@@ -47,6 +47,8 @@ export default async function AdminDashboardPage() {
   const totalRecettes = inscrits * TARIF_INSCRIPTION + reinscrits * TARIF_REINSCRIPTION;
   const totalVerse = (versements || []).reduce((sum, v) => sum + v.amount, 0);
   const soldeRestant = Math.max(0, totalRecettes - totalVerse);
+  const totalDepenses = (depenses || []).reduce((sum, d) => sum + d.amount, 0);
+  const soldeEnCaisse = totalVerse - totalDepenses;
 
   return (
     <div className="min-h-screen flex flex-col bg-white dark:bg-[#171717] text-[#171717] dark:text-white transition-colors duration-200">
@@ -77,8 +79,8 @@ export default async function AdminDashboardPage() {
         {/* PANNEAU DE CONTRÔLE DE LA CAMPAGNE D'INSCRIPTION */}
         <CampaignControl inscriptionsOpen={inscriptionsOpen} />
 
-        {/* CARTES KPI METRICS (GRILLE 2x2 COMPACTE SUR MOBILE) */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4">
+        {/* CARTES KPI METRICS (GRILLE 2x3 MOBILE / 3x2 DESKTOP) */}
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-2 sm:gap-4">
           {/* 1. TOTAL RECETTES COLLECTÉES */}
           <Card className="border-l-3 sm:border-l-4 border-l-[#FFA500]">
             <CardContent className="p-3 sm:p-5 flex items-center justify-between gap-1.5">
@@ -139,7 +141,53 @@ export default async function AdminDashboardPage() {
             </CardContent>
           </Card>
 
-          {/* 4. TOTAL ADHÉRENTS */}
+          {/* 4. TOTAL DÉPENSES DU CLUB */}
+          <Card className="border-l-3 sm:border-l-4 border-l-[#EF4444]">
+            <CardContent className="p-3 sm:p-5 flex items-center justify-between gap-1.5">
+              <div className="min-w-0">
+                <p className="text-[10px] sm:text-xs text-rose-700 dark:text-rose-400 font-medium truncate">
+                  Total Dépenses
+                </p>
+                <p className="font-heading font-bold text-sm sm:text-xl text-rose-600 dark:text-rose-400 mt-0.5 font-mono truncate">
+                  {totalDepenses.toLocaleString("fr-FR")} GNF
+                </p>
+                <p className="text-[9px] sm:text-[11px] text-rose-600/80 dark:text-rose-400/80 mt-0.5 truncate hidden sm:block">
+                  {(depenses || []).length} sortie(s) de caisse
+                </p>
+              </div>
+              <div className="w-8 h-8 sm:w-11 sm:h-11 rounded-lg sm:rounded-xl bg-rose-50 dark:bg-rose-500/15 flex items-center justify-center text-rose-600 dark:text-rose-400 shrink-0">
+                <TrendingDown className="w-4 h-4 sm:w-5 sm:h-5" />
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* 5. SOLDE NET DISPONIBLE EN CAISSE */}
+          <Card className="border-l-3 sm:border-l-4 border-l-[#06B6D4]">
+            <CardContent className="p-3 sm:p-5 flex items-center justify-between gap-1.5">
+              <div className="min-w-0">
+                <p className="text-[10px] sm:text-xs text-cyan-700 dark:text-cyan-400 font-medium truncate">
+                  Solde Net en Caisse
+                </p>
+                <p
+                  className={`font-heading font-bold text-sm sm:text-xl mt-0.5 font-mono truncate ${
+                    soldeEnCaisse >= 0
+                      ? "text-cyan-600 dark:text-cyan-400"
+                      : "text-rose-600 dark:text-rose-400"
+                  }`}
+                >
+                  {soldeEnCaisse.toLocaleString("fr-FR")} GNF
+                </p>
+                <p className="text-[9px] sm:text-[11px] text-[#737373] dark:text-[#A3A3A3] mt-0.5 truncate hidden sm:block">
+                  Versé − Dépenses effectuées
+                </p>
+              </div>
+              <div className="w-8 h-8 sm:w-11 sm:h-11 rounded-lg sm:rounded-xl bg-cyan-50 dark:bg-cyan-500/15 flex items-center justify-center text-cyan-600 dark:text-cyan-400 shrink-0">
+                <Wallet className="w-4 h-4 sm:w-5 sm:h-5" />
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* 6. TOTAL ADHÉRENTS */}
           <Card className="border-l-3 sm:border-l-4 border-l-[#2563EB]">
             <CardContent className="p-3 sm:p-5 flex items-center justify-between gap-1.5">
               <div className="min-w-0">
@@ -160,12 +208,13 @@ export default async function AdminDashboardPage() {
           </Card>
         </div>
 
-        {/* SECTION DES ONGLETS ADMIN (UTILISATEURS, ORGANISATEURS, MEMBRES) */}
+        {/* SECTION DES ONGLETS ADMIN (UTILISATEURS, ORGANISATEURS, MEMBRES, VERSEMENTS, DÉPENSES) */}
         <AdminTabsView
           users={users}
           organisateurs={organisateurs}
           members={members}
           versements={versements}
+          depenses={depenses}
         />
       </main>
 
