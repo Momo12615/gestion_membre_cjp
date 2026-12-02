@@ -116,8 +116,8 @@ export function CreateMemberModal({
     setErrorMessage(null);
     setSuccessMessage(null);
 
-    if (!firstName.trim() || !lastName.trim() || !email.trim()) {
-      setErrorMessage("Veuillez remplir le prénom, le nom et l'email du membre.");
+    if (!firstName.trim() || !lastName.trim()) {
+      setErrorMessage("Veuillez remplir le prénom et le nom du membre.");
       return;
     }
 
@@ -132,7 +132,7 @@ export function CreateMemberModal({
       const res = await createMember({
         first_name: firstName,
         last_name: lastName,
-        email: email,
+        email: email.trim() || undefined,
         phone: phone || undefined,
         licence: licence,
         programme: finalProgramme,
@@ -275,11 +275,10 @@ export function CreateMemberModal({
                 <div className="space-y-1">
                   <label className="text-xs font-semibold text-[#171717] dark:text-[#E5E5E5] flex items-center gap-1.5">
                     <Mail className="w-3.5 h-3.5 text-[#FFA500]" />
-                    Email *
+                    Email (optionnel)
                   </label>
                   <Input
                     type="email"
-                    required
                     placeholder="etudiant@cjp.edu"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}

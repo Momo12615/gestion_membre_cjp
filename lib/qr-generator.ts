@@ -66,7 +66,7 @@ export function generateQrDataUrl(
 export function getMemberQrText(member: {
   first_name: string;
   last_name: string;
-  email: string;
+  email?: string | null;
   phone?: string | null;
   licence?: string | null;
   programme?: string | null;
@@ -84,7 +84,7 @@ export function getMemberQrText(member: {
     `Prénom: ${member.first_name}`,
     `Classe: ${classe}`,
     `Section: ${member.section || "Dev Mobile & Site Web"}`,
-    `Email: ${member.email}`,
+    `Email: ${member.email || "Non renseigné"}`,
     `Téléphone: ${member.phone || "—"}`,
     `Statut: ${member.type_inscription === "reinscrit" ? "Réinscrit" : "Inscrit"}`,
     "https://club-jp.com",

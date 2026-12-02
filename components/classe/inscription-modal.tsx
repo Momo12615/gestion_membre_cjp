@@ -84,8 +84,8 @@ export function InscriptionModal({ chefLicence, chefProgramme }: InscriptionModa
     setErrorMessage(null);
     setSuccessMessage(null);
 
-    if (!firstName.trim() || !lastName.trim() || !email.trim()) {
-      setErrorMessage("Veuillez remplir le prénom, le nom et l'email de l'étudiant.");
+    if (!firstName.trim() || !lastName.trim()) {
+      setErrorMessage("Veuillez remplir le prénom et le nom de l'étudiant.");
       return;
     }
 
@@ -94,7 +94,7 @@ export function InscriptionModal({ chefLicence, chefProgramme }: InscriptionModa
       const res = await createMember({
         first_name: firstName,
         last_name: lastName,
-        email: email,
+        email: email.trim() || undefined,
         phone: phone || undefined,
         licence: chefLicence,
         programme: chefProgramme,
@@ -229,12 +229,11 @@ export function InscriptionModal({ chefLicence, chefProgramme }: InscriptionModa
               {/* CONTACT */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <Input
-                  label="Adresse Email *"
+                  label="Adresse Email (optionnel)"
                   type="email"
                   placeholder="etudiant@cjp.edu"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  required
                   disabled={isPending}
                   leftIcon={<Mail className="w-4 h-4" />}
                 />

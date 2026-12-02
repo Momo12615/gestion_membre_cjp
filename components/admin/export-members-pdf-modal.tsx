@@ -714,7 +714,7 @@ export function ExportMembersPdfModal({
                           ${escapeHtml(formatPhoneNumber(m.phone))}
                         </td>
                         <td style="font-family: monospace; font-size: 8.5px; color: #64748B;">
-                          ${escapeHtml(m.email)}
+                          ${escapeHtml(m.email || "—")}
                         </td>
                         <td style="text-align: center;">
                           ${
@@ -1030,7 +1030,7 @@ export function ExportMembersPdfModal({
                                       {formatPhoneNumber(m.phone)}
                                     </td>
                                     <td className="p-1.5 font-mono text-[8.5px] text-[#64748B] truncate max-w-[140px]">
-                                      {m.email}
+                                      {m.email || "—"}
                                     </td>
                                     <td className="p-1.5 text-center">
                                       <span

@@ -97,7 +97,7 @@ export async function getMembers(search?: string, typeInscription?: string): Pro
       id: Number(r.id),
       first_name: r.first_name as string,
       last_name: r.last_name as string,
-      email: r.email as string,
+      email: (r.email as string) || null,
       phone: (r.phone as string) || null,
       licence: (r.licence as string) || null,
       programme: (r.programme as string) || null,
@@ -168,7 +168,7 @@ export async function getMemberById(id: number): Promise<{ success: boolean; dat
       id: Number(r.id),
       first_name: r.first_name as string,
       last_name: r.last_name as string,
-      email: r.email as string,
+      email: (r.email as string) || null,
       phone: (r.phone as string) || null,
       licence: (r.licence as string) || null,
       programme: (r.programme as string) || null,
@@ -191,7 +191,7 @@ export async function getMemberById(id: number): Promise<{ success: boolean; dat
 export interface CreateMemberInput {
   first_name: string;
   last_name: string;
-  email: string;
+  email?: string;
   phone?: string;
   licence?: string;
   programme?: string;
@@ -232,8 +232,8 @@ export async function createMember(input: CreateMemberInput): Promise<{ success:
       }
     }
 
-    if (!input.first_name.trim() || !input.last_name.trim() || !input.email.trim()) {
-      return { success: false, error: "Le prénom, le nom et l'email sont obligatoires." };
+    if (!input.first_name.trim() || !input.last_name.trim()) {
+      return { success: false, error: "Le prénom et le nom sont obligatoires." };
     }
 
     // Règle métier CJP : Licence 1 (L1) = Inscription forcée obligatoire (pas de réinscription possible)
@@ -241,6 +241,7 @@ export async function createMember(input: CreateMemberInput): Promise<{ success:
     const typeIns: TypeInscription = isL1 ? "inscrit" : (input.type_inscription === "reinscrit" ? "reinscrit" : "inscrit");
 
     const finalSection = input.section?.trim() || "Dev Mobile & Site Web";
+    const normalizedEmail = input.email?.trim() ? input.email.trim().toLowerCase() : null;
 
     const insertResult = await db.execute({
       sql: `
@@ -262,7 +263,7 @@ export async function createMember(input: CreateMemberInput): Promise<{ success:
       args: [
         input.first_name.trim(),
         input.last_name.trim(),
-        input.email.trim().toLowerCase(),
+        normalizedEmail,
         input.phone?.trim() || null,
         finalLicence || null,
         finalProgramme || null,
@@ -317,6 +318,12 @@ export async function updateMember(id: number, input: UpdateMemberInput): Promis
 
     let finalLicence = input.licence !== undefined ? input.licence?.trim() : current.licence;
     let finalProgramme = input.programme !== undefined ? input.programme?.trim() : current.programme;
+    const finalEmail =
+      input.email !== undefined
+        ? input.email.trim()
+          ? input.email.trim().toLowerCase()
+          : null
+        : current.email || null;
 
     // Si chef de classe, il ne peut pas modifier la licence ou le programme vers une autre classe
     if (user.permission_code === "CHEF_DE_CLASSE") {
@@ -329,7 +336,7 @@ export async function updateMember(id: number, input: UpdateMemberInput): Promis
         UPDATE membre SET
           first_name = COALESCE(?, first_name),
           last_name = COALESCE(?, last_name),
-          email = COALESCE(?, email),
+          email = ?,
           phone = COALESCE(?, phone),
           licence = ?,
           programme = ?,
@@ -343,7 +350,7 @@ export async function updateMember(id: number, input: UpdateMemberInput): Promis
       args: [
         input.first_name?.trim() || null,
         input.last_name?.trim() || null,
-        input.email?.trim().toLowerCase() || null,
+        finalEmail,
         input.phone?.trim() || null,
         finalLicence || null,
         finalProgramme || null,

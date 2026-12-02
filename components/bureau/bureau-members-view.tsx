@@ -73,7 +73,7 @@ export function BureauMembersView({
         !q ||
         m.first_name.toLowerCase().includes(q) ||
         m.last_name.toLowerCase().includes(q) ||
-        m.email.toLowerCase().includes(q) ||
+        (m.email && m.email.toLowerCase().includes(q)) ||
         (m.phone && m.phone.toLowerCase().includes(q)) ||
         (m.licence && m.licence.toLowerCase().includes(q)) ||
         (m.programme && m.programme.toLowerCase().includes(q)) ||
@@ -322,7 +322,7 @@ export function BureauMembersView({
                             {m.first_name} {m.last_name}
                           </h4>
                           <p className="text-[11px] text-[#737373] dark:text-[#A3A3A3] font-mono truncate">
-                            {m.email}
+                            {m.email || "—"}
                           </p>
                         </div>
                       </div>
@@ -431,7 +431,7 @@ export function BureauMembersView({
                             )}
                           </div>
                           <div className="text-xs text-[#737373] dark:text-[#A3A3A3] font-mono mt-0.5">
-                            {m.email} {m.phone ? `• ${formatPhoneNumber(m.phone)}` : ""}
+                            {m.email || "—"}{m.phone ? ` • ${formatPhoneNumber(m.phone)}` : ""}
                           </div>
                         </td>
                         <td className="px-6 py-4">

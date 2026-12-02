@@ -22,7 +22,7 @@ export interface Membre {
   id: number;
   first_name: string;
   last_name: string;
-  email: string;
+  email?: string | null;
   phone?: string | null;
   licence?: string | null;       // ex: L1, L2, L3
   programme?: string | null;     // ex: Génie Logiciel, Réseaux

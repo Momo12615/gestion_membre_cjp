@@ -247,7 +247,7 @@ export function AdminTabsView({
         !q ||
         m.first_name.toLowerCase().includes(q) ||
         m.last_name.toLowerCase().includes(q) ||
-        m.email.toLowerCase().includes(q) ||
+        (m.email && m.email.toLowerCase().includes(q)) ||
         (m.phone && m.phone.toLowerCase().includes(q)) ||
         (m.licence && m.licence.toLowerCase().includes(q)) ||
         (m.programme && m.programme.toLowerCase().includes(q)) ||

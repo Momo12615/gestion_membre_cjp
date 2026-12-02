@@ -133,8 +133,8 @@ export function EditMemberModal({
     setErrorMessage(null);
     setSuccessMessage(null);
 
-    if (!firstName.trim() || !lastName.trim() || !email.trim()) {
-      setErrorMessage("Veuillez renseigner le prénom, le nom et l'email.");
+    if (!firstName.trim() || !lastName.trim()) {
+      setErrorMessage("Veuillez renseigner le prénom et le nom.");
       return;
     }
 
@@ -155,7 +155,7 @@ export function EditMemberModal({
       const res = await updateMember(member.id, {
         first_name: firstName.trim(),
         last_name: lastName.trim(),
-        email: email.trim().toLowerCase(),
+        email: email.trim() ? email.trim().toLowerCase() : "",
         phone: phone.trim() || undefined,
         licence: canChangeClass ? licence : undefined,
         programme: finalProgramme,
@@ -283,11 +283,11 @@ export function EditMemberModal({
               <div className="space-y-3">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <Input
-                    label="Email *"
+                    label="Email (optionnel)"
                     type="email"
+                    placeholder="etudiant@cjp.edu"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    required
                     disabled={isPending}
                     leftIcon={<Mail className="w-4 h-4 text-[#737373]" />}
                   />

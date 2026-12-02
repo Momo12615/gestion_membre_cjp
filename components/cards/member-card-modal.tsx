@@ -439,7 +439,7 @@ export function MemberCardModal({ member, trigger }: MemberCardModalProps) {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] text-[#64748B] dark:text-[#A3A3A3]">
                     <div className="flex items-center gap-1.5 truncate">
                       <Mail className="w-3.5 h-3.5 text-[#FEAC03]" />
-                      <span className="truncate">{member.email}</span>
+                      <span className="truncate">{member.email || "Non renseigné"}</span>
                     </div>
                     <div className="flex items-center gap-1.5 font-mono">
                       <Phone className="w-3.5 h-3.5 text-[#FEAC03]" />
